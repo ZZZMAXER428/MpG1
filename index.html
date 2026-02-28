@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Acer Android TV Shooter</title>
+
+<style>
+body {
+    margin: 0;
+    background: black;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    overflow: hidden;
+}
+
+/* SCOREBOARD */
+#scoreboard {
+    position: absolute;
+    top: 10px;
+    width: 100%;
+    font-size: 28px;
+    font-weight: bold;
+}
+
+/* OBJECT */
+#object {
+    position: absolute;
+    font-size: 120px;
+    transition: transform 0.2s ease;
+}
+
+.target { color: lime; }
+.bomb { color: red; }
+
+/* BUTTONS */
+button {
+    font-size: 32px;
+    padding: 15px 40px;
+    border: none;
+    border-radius: 12px;
+    margin: 10px;
+}
+
+#shootBtn { background: crimson; color: white; }
+#nextBtn { background: gray; color: white; }
+
+#nextBtn:disabled {
+    background: #333;
+    color: #777;
+}
+
+/* BUTTON CONTAINER */
+#buttons {
+    position: absolute;
+    bottom: 40px;
+    width: 100%;
+}
+
+/* TURN MESSAGE */
+#message {
+    position: absolute;
+    bottom: 130px;
+    width: 100%;
+    font-size: 28px;
+}
+
+/* WIN SCREEN */
+#winnerScreen {
+    position: absolute;
+    top: 35%;
+    width: 100%;
+    font-size: 42px;
+    display: none;
+}
+</style>
+</head>
+<body>
+
+<div id="scoreboard">
+    Player 1: <span id="p1Total">0</span> |
+    Player 2: <span id="p2Total">0</span> |
+    Turn Score: <span id="turnScore">0</span>
+</div>
+
+<div id="object">🎯</div>
+
+<div id="message">Player 1 Turn</div>
+
+<div id="buttons">
+    <button id="shootBtn">SHOOT</button>
+    <button id="nextBtn" disabled>NEXT</button>
+</div>
+
+<div id="winnerScreen"></div>
+
+<script>
+let currentPlayer = 1;
+let turnScore = 0;
+let p1Total = 0;
+let p2Total = 0;
+let isBomb = false;
+let canShoot = true;
+let gameOver = false;
+
+/* RANDOM SPAWN */
+function randomObject() {
+    isBomb = Math.random() < 0.2;
+    const obj = document.getElementById("object");
+
+    if (isBomb) {
+        obj.innerText = "💣";
+        obj.className = "bomb";
+        document.getElementById("nextBtn").disabled = false;
+    } else {
+        obj.innerText = "🎯";
+        obj.className = "target";
+        document.getElementById("nextBtn").disabled = true;
+    }
+
+    const x = Math.random() * (window.innerWidth - 200) + 100;
+    const y = Math.random() * (window.innerHeight - 300) + 150;
+
+    obj.style.left = x + "px";
+    obj.style.top = y + "px";
+}
+
+/* SHOOT */
+function shoot() {
+    if (!canShoot || gameOver) return;
+
+    const obj = document.getElementById("object");
+    obj.style.transform = "scale(1.3)";
+    setTimeout(() => obj.style.transform = "scale(1)", 150);
+
+    if (isBomb) {
+        obj.innerText = "💥";
+        document.getElementById("nextBtn").disabled = true;
+        canShoot = false;
+        setTimeout(endTurn, 800);
+    } else {
+        turnScore++;
+        document.getElementById("turnScore").innerText = turnScore;
+        randomObject();
+    }
+}
+
+/* SKIP BOMB */
+function skipBomb() {
+    if (!isBomb || gameOver) return;
+    randomObject();
+}
+
+/* END TURN */
+function endTurn() {
+    if (currentPlayer === 1) {
+        p1Total += turnScore;
+        document.getElementById("p1Total").innerText = p1Total;
+    } else {
+        p2Total += turnScore;
+        document.getElementById("p2Total").innerText = p2Total;
+    }
+
+    if (p1Total >= 100) return showWinner(1);
+    if (p2Total >= 100) return showWinner(2);
+
+    turnScore = 0;
+    document.getElementById("turnScore").innerText = 0;
+
+    currentPlayer = currentPlayer === 1 ? 2 : 1;
+    document.getElementById("message").innerText =
+        "Player " + currentPlayer + " Turn";
+
+    canShoot = true;
+    randomObject();
+}
+
+/* WINNER */
+function showWinner(player) {
+    gameOver = true;
+    document.getElementById("object").style.display = "none";
+    document.getElementById("buttons").style.display = "none";
+
+    const winnerScreen = document.getElementById("winnerScreen");
+    winnerScreen.style.display = "block";
+    winnerScreen.innerHTML =
+        "🏆 CONGRATULATIONS 🎉!<br><br>Player " + player + " Wins";
+}
+
+/* BUTTON CLICKS */
+document.getElementById("shootBtn").addEventListener("click", shoot);
+document.getElementById("nextBtn").addEventListener("click", skipBomb);
+
+/* ANDROID TV REMOTE SUPPORT (STRONG VERSION) */
+function handleKey(e) {
+    const okKeys = [23, 66, 13, 32];
+
+    if (okKeys.includes(e.keyCode)) {
+        e.preventDefault();
+        shoot();
+    }
+}
+
+document.addEventListener("keydown", handleKey);
+document.addEventListener("keyup", handleKey);
+
+randomObject();
+</script>
+
+</body>
+</html>
